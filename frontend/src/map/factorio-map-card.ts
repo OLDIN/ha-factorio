@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, type SVGTemplateResult, type TemplateResult } from "lit";
+import { isStarting } from "../shared/hass";
 import { entityId, slug } from "../shared/entities";
 import { t, tn } from "../shared/i18n";
 import { bodyName } from "../shared/names";
@@ -261,6 +262,7 @@ export class FactorioMapCard extends LitElement {
     const sid = this._config?.server_id;
     if (!old || !this.hass || !sid) return true;
     if ((old.locale?.language ?? old.language) !== (this.hass.locale?.language ?? this.hass.language)) return true;
+    if (old.config?.state !== this.hass.config?.state) return true;
     const prefixes = [`sensor.factorio_${slug(sid)}_`, `binary_sensor.factorio_${slug(sid)}_`];
     for (const id of new Set([...Object.keys(old.states), ...Object.keys(this.hass.states)]))
       if (prefixes.some((p) => id.startsWith(p)) && old.states[id] !== this.hass.states[id]) return true;
@@ -378,6 +380,7 @@ export class FactorioMapCard extends LitElement {
     const sid = (this._config.server_id ?? "").trim();
     if (!sid) return html`<ha-card><div class="message">${t(lang, "map_no_server")}</div></ha-card>`;
     if (!this.hass) return html`<ha-card></ha-card>`;
+    if (isStarting(this.hass, sid)) return html`<ha-card><div class="message">${t(lang, "ha_starting")}</div></ha-card>`;
     const raw = this.hass.states[entityId(sid, "sensor", "bodies")]?.attributes?.bodies;
     const bodies = parseBodies(raw);
     if (bodies.length === 0) return html`<ha-card><div class="message">${t(lang, "map_no_bodies")}</div></ha-card>`;

@@ -11,6 +11,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 
+from .card_files import LOCAL_URL, async_publish_card
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -19,6 +20,7 @@ URL = "/factorio_static/factorio-cards.js"
 BUNDLE = Path(__file__).parent / "www" / "factorio-cards.js"
 FONTS_URL = "/factorio_static/fonts"
 FONTS_DIR = Path(__file__).parent / "www" / "fonts"
+_OUR_URLS = (URL, f"{LOCAL_URL}/{BUNDLE.name}")
 _DATA_KEY = f"{DOMAIN}_frontend_registered"
 
 
@@ -40,7 +42,9 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
     else:
         _LOGGER.warning("Card fonts %s are missing; the cards fall back to system fonts", FONTS_DIR)
     await hass.http.async_register_static_paths(paths)
-    url = f"{URL}?v={integration.version}"
+    local = await async_publish_card(hass, BUNDLE.parent)
+    base = f"{local}/{BUNDLE.name}" if local else URL
+    url = f"{base}?v={integration.version}"
     if not await _async_register_resource(hass, url):
         frontend.add_extra_js_url(hass, url)
     hass.data[_DATA_KEY] = True
@@ -50,6 +54,11 @@ def _storage_resources(hass: HomeAssistant) -> Any | None:
     """The Lovelace resource collection when it can be edited (storage mode), else None."""
     resources = getattr(hass.data.get("lovelace"), "resources", None)
     return resources if hasattr(resources, "async_create_item") else None
+
+
+def _our_resources(resources: Any) -> list[dict[str, Any]]:
+    """The bundle's entries, by either path: two at once would define the cards twice."""
+    return [r for r in resources.async_items() if str(r.get("url", "")).split("?")[0] in _OUR_URLS]
 
 
 async def _async_register_resource(hass: HomeAssistant, url: str) -> bool:
@@ -63,7 +72,7 @@ async def _async_register_resource(hass: HomeAssistant, url: str) -> bool:
     if resources is None:
         return False
     await resources.async_get_info()  # loads the collection
-    ours = [r for r in resources.async_items() if str(r.get("url", "")).split("?")[0] == URL]
+    ours = _our_resources(resources)
     if not any(r["url"] == url for r in ours):
         await resources.async_create_item({"res_type": "module", "url": url})
     for item in ours:  # older versions
@@ -78,5 +87,5 @@ async def async_remove_resource(hass: HomeAssistant) -> None:
     if resources is None:
         return
     await resources.async_get_info()
-    for item in [r for r in resources.async_items() if str(r.get("url", "")).split("?")[0] == URL]:
+    for item in _our_resources(resources):
         await resources.async_delete_item(item["id"])

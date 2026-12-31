@@ -27,6 +27,15 @@ async def mqtt_mock(hass, mqtt_mock):
 
 
 @pytest.fixture(autouse=True)
+def card_goes_to_tmp(tmp_path_factory, monkeypatch):
+    """Setting up the integration copies the card to config/www: not into the shared test config."""
+    from custom_components.factorio import card_files
+
+    www = tmp_path_factory.mktemp("config") / "www"
+    monkeypatch.setattr(card_files, "_www_dir", lambda _hass: www)
+
+
+@pytest.fixture(autouse=True)
 def stub_frontend(hass):
     """Stand-in for the `frontend` dependency: the real one needs the hass_frontend wheel.
 

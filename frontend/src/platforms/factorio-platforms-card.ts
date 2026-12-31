@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { formatLosses } from "../map/popups";
 import { defineEditor } from "../shared/editor";
-import { findServer, langOf, serverChanged } from "../shared/hass";
+import { findServer, langOf, serverChanged, isStarting } from "../shared/hass";
 import { t } from "../shared/i18n";
 import { bodyName } from "../shared/names";
 import { PLATFORM_ROWS, platformTone, platformWhere, readPlatforms, type PlatformRow } from "../shared/platforms";
@@ -71,6 +71,7 @@ export class FactorioPlatformsCard extends LitElement {
     const sid = (this._config.server_id ?? "").trim();
     if (!sid) return html`<ha-card><div class="message">${t(lang, "map_no_server")}</div></ha-card>`;
     if (!this.hass) return html`<ha-card></ha-card>`;
+    if (isStarting(this.hass, sid)) return html`<ha-card><div class="message">${t(lang, "ha_starting")}</div></ha-card>`;
     const rows = readPlatforms(this.hass.states, sid) ?? [];
     const shown = this._open ? rows : rows.slice(0, PLATFORM_ROWS);
     return html`<ha-card>

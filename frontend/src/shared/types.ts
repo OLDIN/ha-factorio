@@ -21,4 +21,5 @@ export interface Hass {
   states: Record<string, HassState | undefined>;
   language?: string;
   locale?: { language?: string };
+  config?: { state?: string };
 }
