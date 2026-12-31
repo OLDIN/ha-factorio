@@ -1,3 +1,4 @@
+import { isStarting, serverChanged } from "../src/shared/hass";
 import { describe, expect, it } from "vitest";
 import { asDict, asList } from "../src/shared/types";
 import { entityId, slug } from "../src/shared/entities";
@@ -66,5 +67,21 @@ describe("helpers", () => {
   });
   it("cardStyles carries the default tokens", () => {
     expect(cardStyles.cssText).toContain("--fha-bg: #0a1631");
+  });
+});
+
+describe("isStarting", () => {
+  const hass = (state: string, value?: string) => ({
+    config: { state },
+    states: { "sensor.other": { state: "1", attributes: {} }, ...(value ? { "sensor.factorio_main_bodies": { state: value, attributes: {} } } : {}) },
+  });
+  it("holds the cards back while Home Assistant starts without the server's values", () => {
+    expect(isStarting(hass("STARTING"), "main")).toBe(true);
+    expect(isStarting(hass("STARTING", "unavailable"), "main")).toBe(true);
+    expect(isStarting(hass("STARTING", "3"), "main")).toBe(false);
+    expect(isStarting(hass("RUNNING"), "main")).toBe(false);
+  });
+  it("lets the cards draw again when Home Assistant has started", () => {
+    expect(serverChanged(hass("STARTING"), hass("RUNNING"), "main")).toBe(true);
   });
 });

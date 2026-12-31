@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { isStarting } from "../shared/hass";
 import { entityId, slug } from "../shared/entities";
 import { t } from "../shared/i18n";
 import { cardStyles, ensureFonts } from "../shared/theme";
@@ -202,6 +203,7 @@ export class FactorioTimelineCard extends LitElement {
     const sid = this._config?.server_id;
     if (!old || !this.hass || !sid) return true;
     if ((old.locale?.language ?? old.language) !== (this.hass.locale?.language ?? this.hass.language)) return true;
+    if (old.config?.state !== this.hass.config?.state) return true;
     const id = entityId(slug(sid), "sensor", "recent_events");
     return old.states[id] !== this.hass.states[id];
   }
@@ -216,6 +218,7 @@ export class FactorioTimelineCard extends LitElement {
     const sid = (this._config.server_id ?? "").trim();
     if (!sid) return html`<ha-card><div class="message">${t(lang, "tl_no_server")}</div></ha-card>`;
     if (!this.hass) return html`<ha-card></ha-card>`;
+    if (isStarting(this.hass, sid)) return html`<ha-card><div class="message">${t(lang, "ha_starting")}</div></ha-card>`;
 
     const win = windowMinutes(this._config);
     const raw = this.hass.states[entityId(sid, "sensor", "recent_events")]?.attributes?.events;

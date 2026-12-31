@@ -8,9 +8,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.setup import async_setup_component
 
-from custom_components.factorio import frontend
+from custom_components.factorio import card_files, frontend
 from custom_components.factorio.const import DOMAIN
 
 
@@ -152,3 +153,20 @@ async def test_removing_the_resource(lovelace_hass):
     await frontend.async_register_frontend(hass)
     await frontend.async_remove_resource(hass)
     assert await _lovelace_resources(hass) == []
+
+
+async def test_resource_moves_to_config_www(lovelace_hass, tmp_path_factory, monkeypatch):
+    hass = lovelace_hass
+    www = tmp_path_factory.mktemp("www")
+    monkeypatch.setattr(card_files, "_www_dir", lambda _hass: www)
+    await hass.http.async_register_static_paths([StaticPathConfig("/local", str(www), True)])
+    resources = hass.data["lovelace"].resources
+    await resources.async_create_item({"res_type": "module", "url": f"{frontend.URL}?v=0.0.1"})
+
+    await frontend.async_register_frontend(hass)
+    ours = [r["url"] for r in resources.async_items() if "factorio-cards.js" in r["url"]]
+    assert len(ours) == 1
+    assert ours[0].startswith(f"{card_files.LOCAL_URL}/factorio-cards.js?v=")
+
+    await frontend.async_remove_resource(hass)
+    assert not [r for r in resources.async_items() if "factorio-cards.js" in r["url"]]

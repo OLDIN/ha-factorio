@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { defineEditor } from "../shared/editor";
-import { findServer, langOf, serverChanged } from "../shared/hass";
+import { findServer, langOf, serverChanged, isStarting } from "../shared/hass";
 import { t, tn } from "../shared/i18n";
 import { bodyNameAccusative, researchName } from "../shared/names";
 import { cardStyles, ensureFonts } from "../shared/theme";
@@ -69,6 +69,7 @@ export class FactorioHeaderCard extends LitElement {
     const title = this._config.title?.trim() || "Factorio";
     if (!sid) return html`<ha-card><div class="message">${t(lang, "map_no_server")}</div></ha-card>`;
     if (!this.hass) return html`<ha-card></ha-card>`;
+    if (isStarting(this.hass, sid)) return html`<ha-card><div class="message">${t(lang, "ha_starting")}</div></ha-card>`;
     const m = headerModel(this.hass.states, sid);
     const rs = m.research;
     const rsName = rs ? `${researchName(rs.name, lang)}${rs.level > 1 ? ` ${rs.level}` : ""}` : t(lang, "hd_no_research");
